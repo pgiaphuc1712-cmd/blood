@@ -184,7 +184,7 @@ const quad=(uniforms,code)=>new FullScreenQuad(new T.ShaderMaterial({uniforms,de
 // regenerated live whenever the sky changes (setSky). `on.scatter` / `on.clouds` fade each part for before/after.
 const skyState={height:27,turn:-72,color:0xffb070,strength:4.2,zenith:0x3f6fae,horizon:0xf3c79a,ground:0x9a9680,clouds:.6,ambient:.6,shadowSize:2048,shadowFar:130};
 const skyU={t:world.time,tex:world.noise,s:world.sun,c:val(C(0xffb070)),z:val(C(0x3f6fae)),h:val(C(0xf3c79a)),g:val(C(0x9a9680)),k:val(.6),steps:val(30),scatter:on.scatter,cloud:on.clouds};
-let pmrem=null,skyDome=null,envRT=null;
+let pmrem=null,skyDome=null,envRT=null,skySun=null;
 const SKY_FRAG=`varying vec3 d; uniform vec3 s,c,z,h,g; uniform float t,k,steps,scatter,cloud,seen; uniform sampler2D tex;
 	float n2(vec2 p){return texture(tex,p).a;}
 	float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n2(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
@@ -208,7 +208,7 @@ function domeMesh(seen){return set(new T.Mesh(new T.SphereGeometry(1,32,16),new 
 function regenEnv(scene){if(!pmrem)return; const d=domeMesh(false),sc=new T.Scene(); sc.add(d); const rt=pmrem.fromScene(sc,.02);
 	if(envRT)envRT.dispose(); envRT=rt; scene.environment=rt.texture; d.geometry.dispose(); d.material.dispose();}
 function applySky(scene){const st=skyState,c=C(st.color),h=st.height*PI/180,a=st.turn*PI/180;
-	world.sun.value.set(cos(h)*cos(a),sin(h),cos(h)*sin(a)); world.sunColor.value.copy(c).multiplyScalar(st.strength); world.air=C(st.horizon);
+	world.sun.value.set(cos(h)*cos(a),sin(h),cos(h)*sin(a)); if(skySun)skySun.position.copy(world.sun.value); world.sunColor.value.copy(c).multiplyScalar(st.strength); world.air=C(st.horizon);
 	skyU.c.value.copy(c); skyU.z.value.copy(C(st.zenith)); skyU.h.value.copy(C(st.horizon)); skyU.g.value.copy(C(st.ground)); skyU.k.value=st.clouds;
 	if(skyDome){skyDome.material.uniforms.seen.value=1;} regenEnv(scene); scene.environmentIntensity=st.ambient;}
 function daylight(renderer,scene,opts){Object.assign(skyState,opts); const c=C(skyState.color),sun=new SunLight(c,skyState.strength),sh=sun.shadow;
