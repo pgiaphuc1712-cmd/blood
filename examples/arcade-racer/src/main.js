@@ -10,6 +10,10 @@ const turnA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const aheadV = (a, out = new T.Vector3()) => out.set(Math.cos(a), 0, -Math.sin(a));
 const fmt = (t) => { if (!t || !isFinite(t)) return '—'; const m = Math.floor(t / 60); return `${m}:${(t - m * 60).toFixed(1).padStart(4, '0')}`; };
 
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage unavailable (private mode, some file:// setups) */ } },
+};
 const errBox = $('error');
 addEventListener('error', (e) => { errBox.style.display = 'block'; errBox.textContent = '⚠ ' + (e.message || e.error); });
 
@@ -33,7 +37,7 @@ let raceTime = 0, countT = 0, countStage = -1, goTimer = 0;
 let camMode = 0, camLook = 0;
 let prevLap = 1, prevBest = 0, lastLapStamp = 0, ttLaps = [];
 let playerFinished = false, finishTimer = 0;
-let storedBest = parseFloat(localStorage.getItem('sa_bestLap')) || 0;
+let storedBest = parseFloat(store.get('sa_bestLap', 0)) || 0;
 let settingsFrom = 'title', photoFrom = 'title';
 let lastScrape = 0, fpsEma = 60, fpsT = 0, samples = 0;
 const keys = {}, touch = { gas: false, brake: false, left: false, right: false, drift: false, nitro: false };
@@ -71,7 +75,7 @@ function addJets(mesh) {
 }
 
 function createCars() {
-  const myColor = parseInt(localStorage.getItem('sa_color') || PAINTS[0]);
+  const myColor = parseInt(store.get('sa_color', PAINTS[0]));
   const pMesh = makeCar(myColor);
   race.add(pMesh); // player first: gets live reflections + ripples
   addJets(pMesh);
@@ -517,7 +521,7 @@ function sim(dt) {
   if (player.bestLap && player.bestLap !== prevBest) {
     prevBest = player.bestLap;
     if (!storedBest || player.bestLap < storedBest - .01) {
-      storedBest = player.bestLap; localStorage.setItem('sa_bestLap', storedBest);
+      storedBest = player.bestLap; store.set('sa_bestLap', storedBest);
       toast(`NEW BEST LAP ${fmt(storedBest)}`);
     }
   }
@@ -582,14 +586,14 @@ addEventListener('resize', onResize);
 // ---------------------------------------------------------------- UI wiring
 function buildSwatches() {
   const box = $('swatches');
-  const mine = parseInt(localStorage.getItem('sa_color') || PAINTS[0]);
+  const mine = parseInt(store.get('sa_color', PAINTS[0]));
   PAINTS.forEach((c) => {
     const b = document.createElement('button');
     b.className = 'swatch' + (c === mine ? ' sel' : '');
     b.style.background = '#' + c.toString(16).padStart(6, '0');
     b.onclick = () => {
       audio.init(); audio.click();
-      localStorage.setItem('sa_color', c);
+      store.set('sa_color', c);
       if (paintMat) paintMat.color.setHex(c);
       box.querySelectorAll('.swatch').forEach((s) => s.classList.remove('sel'));
       b.classList.add('sel');
